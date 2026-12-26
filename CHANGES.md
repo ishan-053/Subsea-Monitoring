@@ -110,3 +110,17 @@ headless server health check `ok`, HTTP 200, no tracebacks in log.
   padded (−700…10,700 m), margins added — INLET no longer clipped.
 - **KPI pressure delta**: shown as words ("5.680 bar below baseline")
   instead of a signed delta with a misleading arrow.
+
+## v3 — 2026-12-26 (on top of v2)
+
+- **Sea decoration removed** from the 3D twin: seabed, rocks, marine
+  snow, light rays, water fog and depth/seabed HUD readouts are gone;
+  clean dark background instead. All pipe animation kept unchanged:
+  segments/coating bands, flanges/valves, S1–S5 labels, manifolds,
+  blinking sensors, flow particles, leak plume + pulsing marker,
+  red affected segment, NPW wave rings, idle orbit, drag/zoom,
+  Overview/Top/Leak buttons, fly-to-leak.
+- **Report download renamed to TEAM PROTOCOL**: incident and no-leak
+  report text, report section heading, download buttons and filenames
+  (`team_protocol_incident_report.txt` /
+  `team_protocol_no_leak_report.txt`). App header/title unchanged.

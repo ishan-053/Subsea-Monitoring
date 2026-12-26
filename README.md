@@ -36,8 +36,8 @@ channels, so inlet/outlet scores are directly comparable.
 - CSV/XLSX upload with documented schema and multi-sheet workbook
   support (sheet picker; `Read_Me`-style sheets are skipped)
 - Telemetry replay: start / pause / reset, speed control, time scrubber
-- Realistic 3D twin (Three.js): seabed, water fog, marine snow, light
-  rays, flanges/valves at segment boundaries, inlet/outlet manifolds,
+- 3D twin (Three.js) on a clean dark background: pipe segments with
+  flanges/valves at segment boundaries, inlet/outlet manifolds,
   blinking sensors, flow particles, leak plume + pulsing marker,
   NPW wave animation to both ends, camera fly-to-leak, view buttons.
   Three.js r149 is bundled locally (`assets/three.min.js`, MIT) and
@@ -45,7 +45,7 @@ channels, so inlet/outlet scores are directly comparable.
   blocked. A Plotly fallback chart is also included.
 - Pressure chart with picked `t_in` / `t_out` markers; anomaly chart
 - One-click validation across all bundled scenarios
-- Automatic incident / no-leak monitoring report with download
+- Automatic incident / no-leak report download (TEAM PROTOCOL)
 
 ## Upload schema
 

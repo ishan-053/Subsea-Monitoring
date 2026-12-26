@@ -34,14 +34,11 @@ def twin_html(state: dict, height: int = 520) -> str:
     payload = json.dumps(state)
     return f"""
 <div id="twin-wrap" style="position:relative;width:100%;height:{height}px;
-  background:radial-gradient(ellipse at 50% 30%,#0b3a5c 0%,#062238 55%,#03121f 100%);
+  background:#07141f;
   border-radius:14px;overflow:hidden;font-family:Inter,system-ui,sans-serif;">
   <div id="twin-canvas" style="position:absolute;inset:0;"></div>
   <div id="twin-hud" style="position:absolute;top:10px;left:12px;color:#dff4ff;
     font-size:13px;line-height:1.5;text-shadow:0 1px 4px #000;pointer-events:none;"></div>
-  <div id="twin-depth" style="position:absolute;right:12px;top:10px;color:#9fd8f5;
-    font-size:12px;text-align:right;text-shadow:0 1px 4px #000;pointer-events:none;">
-    DEPTH 850 m<br>SEABED -860 m</div>
   <div style="position:absolute;left:12px;bottom:10px;display:flex;gap:6px;">
     <button data-view="overview" class="twin-btn">Overview</button>
     <button data-view="top" class="twin-btn">Top</button>
@@ -75,7 +72,6 @@ def twin_html(state: dict, height: int = 520) -> str:
   const W = () => wrap.clientWidth, H = () => wrap.clientHeight;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x06283f, 0.0065);
   const camera = new THREE.PerspectiveCamera(48, W()/H(), 0.1, 600);
   const renderer = new THREE.WebGLRenderer({{antialias:true, alpha:true}});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -92,40 +88,7 @@ def twin_html(state: dict, height: int = 520) -> str:
   const X = m => m/100 - 50;
   const PIPE_Y = -1.2, PIPE_R = 1.15;
 
-  // ---- seabed ----
-  const bedGeo = new THREE.PlaneGeometry(190, 90, 90, 40);
-  const pos = bedGeo.attributes.position;
-  for (let i=0;i<pos.count;i++) {{
-    const x=pos.getX(i), y=pos.getY(i);
-    pos.setZ(i, Math.sin(x*0.11)*Math.cos(y*0.16)*1.1 + Math.sin(x*0.45+y*0.3)*0.35
-      - Math.max(0, 3.2-Math.abs(y))*0.12);
-  }}
-  bedGeo.computeVertexNormals();
-  const bed = new THREE.Mesh(bedGeo, new THREE.MeshStandardMaterial(
-    {{color:0x4a5a52, roughness:1, metalness:0}}));
-  bed.rotation.x = -Math.PI/2; bed.position.y = PIPE_Y - PIPE_R - 1.15;
-  scene.add(bed);
-  // rocks
-  const rockMat = new THREE.MeshStandardMaterial({{color:0x3c4a4c, roughness:1}});
-  for (let i=0;i<70;i++) {{
-    const r = 0.25 + Math.random()*1.1;
-    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r,0), rockMat);
-    rock.position.set(-85+Math.random()*170, bed.position.y+r*0.35,
-      (Math.random()<0.5?-1:1)*(4+Math.random()*26));
-    rock.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
-    scene.add(rock);
-  }}
-
-  // ---- light rays ----
-  const rayMat = new THREE.MeshBasicMaterial({{color:0x9fdcff, transparent:true,
-    opacity:0.055, side:THREE.DoubleSide, depthWrite:false}});
-  for (let i=0;i<7;i++) {{
-    const ray = new THREE.Mesh(new THREE.PlaneGeometry(3.5+Math.random()*5, 85), rayMat);
-    ray.position.set(-70+i*22+Math.random()*8, 26, -14-Math.random()*16);
-    ray.rotation.z = 0.32; scene.add(ray);
-  }}
-
-  // ---- marine snow ----
+  // ---- points helper (flow + leak plume) ----
   function makePoints(n, spread, size, color, opacity) {{
     const g = new THREE.BufferGeometry();
     const arr = new Float32Array(n*3);
@@ -139,9 +102,6 @@ def twin_html(state: dict, height: int = 520) -> str:
       {{color, size, transparent:true, opacity, depthWrite:false}}));
     scene.add(p); return p;
   }}
-  const snow = makePoints(850, [190,55,80], 0.14, 0xcfeeff, 0.55);
-  snow.position.y = 12;
-
   // ---- pipeline segments S1..S5 ----
   const segColors = [0x8fa8b5,0x9db4c0,0x8fa8b5,0x9db4c0,0x8fa8b5];
   const segMeshes = [];
@@ -310,8 +270,6 @@ def twin_html(state: dict, height: int = 520) -> str:
       target.z + radius*Math.sin(phi)*Math.cos(theta));
     camera.lookAt(target);
 
-    snow.rotation.y = t*0.004;
-    snow.position.y = 12 + Math.sin(t*0.18)*0.8;
     const fp = flow.geometry.attributes.position;
     for (let i=0;i<fp.count;i++) {{
       let x = fp.getX(i) + dt*7.5; if (x>50) x=-50; fp.setX(i,x);

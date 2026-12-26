@@ -732,7 +732,7 @@ def build_report(df: pd.DataFrame, result: dict, localized: bool) -> str:
     lines = [
         "SUBSEA PIPELINE INCIDENT REPORT" if localized
         else "SUBSEA PIPELINE REPLAY REPORT — NO LEAK LOCALIZED",
-        "Team Continuum V — NPW leak detection & localization", "=" * 62,
+        "TEAM PROTOCOL — NPW leak detection & localization", "=" * 62,
         f"Dataset          : {ss.dataset_label}",
         f"Samples          : {len(df)} ({float(df[TIME_COL].iloc[-1]):.2f} s "
         f"total; {ss.index + 1} processed)",
@@ -767,18 +767,18 @@ def build_report(df: pd.DataFrame, result: dict, localized: bool) -> str:
 
 
 def render_report(df: pd.DataFrame, result: dict) -> None:
-    st.subheader("Incident Report")
+    st.subheader("Incident Report — TEAM PROTOCOL")
     if result["leak_coordinate"] is not None:
         report = build_report(df, result, localized=True)
         st.text_area("Incident report", report, height=340)
-        st.download_button("Download incident report", report,
-                           file_name="incident_report.txt", mime="text/plain",
+        st.download_button("Download TEAM PROTOCOL incident report", report,
+                           file_name="team_protocol_incident_report.txt", mime="text/plain",
                            key="download_incident_report")
     elif st.session_state.completed:
         report = build_report(df, result, localized=False)
         st.text_area("No-leak report", report, height=340)
-        st.download_button("Download no-leak report", report,
-                           file_name="no_leak_report.txt", mime="text/plain",
+        st.download_button("Download TEAM PROTOCOL no-leak report", report,
+                           file_name="team_protocol_no_leak_report.txt", mime="text/plain",
                            key="download_no_leak_report")
     else:
         st.info("The incident report is generated once a leak is localized "
