@@ -37,16 +37,17 @@ STATE_COLORS = {"NORMAL": "#22c55e", "ANOMALY": "#f59e0b",
 PLOTLY_CONFIG = {"scrollZoom": False, "displaylogo": False, "responsive": True}
 
 # Bundled scenarios (auto-loaded; default is the reference test dataset).
-# BLIND_05/06 are outlet-first leaks, BLIND_07 is no-leak / high noise.
+# Labels are deliberately neutral: the selector must not reveal
+# which segment (or whether) a scenario leaks in.
 BUNDLED = {
-    "test_dataset.csv": "test_dataset.csv — reference leak scenario (default demo)",
-    "BLIND_01.csv": "BLIND_01.csv — blind leak scenario",
-    "BLIND_02.csv": "BLIND_02.csv — blind leak scenario",
-    "BLIND_03.csv": "BLIND_03.csv — blind leak scenario",
-    "BLIND_04.csv": "BLIND_04.csv — blind leak scenario",
-    "BLIND_05.csv": "BLIND_05.csv — outlet-first leak (nearer outlet)",
-    "BLIND_06.csv": "BLIND_06.csv — outlet-first leak (nearer outlet)",
-    "BLIND_07.csv": "BLIND_07.csv — no leak / high noise",
+    "test_dataset.csv": "Test dataset",
+    "BLIND_01.csv": "BLIND_01 — blind scenario",
+    "BLIND_02.csv": "BLIND_02 — blind scenario",
+    "BLIND_03.csv": "BLIND_03 — blind scenario",
+    "BLIND_04.csv": "BLIND_04 — blind scenario",
+    "BLIND_05.csv": "BLIND_05 — blind scenario",
+    "BLIND_06.csv": "BLIND_06 — blind scenario",
+    "BLIND_07.csv": "BLIND_07 — blind scenario",
 }
 DEFAULT_BUNDLED = "test_dataset.csv"
 SOURCE_BUNDLED, SOURCE_UPLOAD = "Bundled demo scenario", "Upload telemetry"
@@ -253,6 +254,27 @@ def fmt_confidence(result: dict) -> str:
     return f"{label} ({value:.2f})" if value is not None else label
 
 
+def _vs_baseline(diff: float) -> str:
+    """Pressure-vs-baseline as words (signed deltas get a misleading
+    up/down arrow in st.metric, especially with delta_color inverse)."""
+    if abs(diff) < 0.0005:
+        return "at baseline"
+    return f"{abs(diff):.3f} bar {'above' if diff > 0 else 'below'} baseline"
+
+
+def _metric(column, label, value, delta=None) -> None:
+    """st.metric without a delta pill when delta is None.
+
+    Passing delta=None (or a None value such as isolated_segment before
+    isolation) renders a stray "None" pill in some Streamlit versions,
+    so omit the argument entirely in that case.
+    """
+    if delta is None:
+        column.metric(label, value)
+    else:
+        column.metric(label, value, delta=delta, delta_color="off")
+
+
 def segment_range(code) -> str:
     for name, start_km, end_km in SEGMENTS:
         if name == code:
@@ -442,12 +464,12 @@ def render_kpis(df: pd.DataFrame, result: dict) -> None:
     row[0].metric("Current time", f"{result['time']:.2f} s",
                   delta=f"sample {ss.index + 1}/{len(df)}", delta_color="off")
     row[1].metric("Inlet pressure", f"{result['inlet_pressure']:.3f} bar",
-                  delta=f"{result['inlet_pressure'] - base_in:+.3f} bar vs baseline",
-                  delta_color="inverse",
+                  delta=_vs_baseline(result['inlet_pressure'] - base_in),
+                  delta_color="off",
                   help=f"Baseline (median of first 10): {base_in:.3f} bar")
     row[2].metric("Outlet pressure", f"{result['outlet_pressure']:.3f} bar",
-                  delta=f"{result['outlet_pressure'] - base_out:+.3f} bar vs baseline",
-                  delta_color="inverse",
+                  delta=_vs_baseline(result['outlet_pressure'] - base_out),
+                  delta_color="off",
                   help=f"Baseline (median of first 10): {base_out:.3f} bar")
     row[3].metric("Pipeline state", result["state"])
     row[4].metric("Alarm", "ACTIVE" if result["alarm"] else "—")
@@ -464,7 +486,7 @@ def render_twin(result: dict) -> None:
     bucket = (ss.dataset_id, result["state"],
               round(leak_m) if leak_m is not None else int(result["time"] * 2))
     if bucket not in ss.twin_cache:
-        if len(ss.twin_cache) > 60:
+        if len(ss.twin_cache) > 12:
             ss.twin_cache = {}
         ev_in, ev_out = result["inlet_event"], result["outlet_event"]
         ss.twin_cache[bucket] = twin_html({
@@ -477,7 +499,7 @@ def render_twin(result: dict) -> None:
             "t_out": float(ev_out["time"]) if ev_out else None,
         }, height=520)
     components.html(ss.twin_cache[bucket], height=535, scrolling=False)
-    with st.expander("Plotly 3D fallback (if the Three.js scene cannot load)"):
+    with st.expander("Plotly 3D fallback (if the 3D scene cannot load)"):
         st.plotly_chart(plotly_fallback_fig(result), use_container_width=True,
                         config=PLOTLY_CONFIG)
 
@@ -498,7 +520,8 @@ def plotly_fallback_fig(result: dict) -> go.Figure:
     fig.add_trace(go.Scatter3d(
         x=[0, PIPELINE_LENGTH_M], y=[0, 0], z=[depth, depth],
         mode="markers+text", text=["INLET", "OUTLET"], name="Ends",
-        textposition="top center", marker=dict(size=7, color="#ffffff"),
+        textposition=["top right", "top left"],
+        marker=dict(size=7, color="#ffffff"),
         textfont=dict(color="#ffffff", size=11)))
     if result["leak_coordinate"] is not None:
         fig.add_trace(go.Scatter3d(
@@ -509,10 +532,11 @@ def plotly_fallback_fig(result: dict) -> go.Figure:
             textfont=dict(color="#ff8a8a", size=12)))
     fig.update_layout(
         template="plotly_dark", height=430, paper_bgcolor="rgba(0,0,0,0)",
-        margin=dict(l=0, r=0, t=10, b=0), legend=dict(orientation="h", y=-0.05),
+        margin=dict(l=30, r=30, t=30, b=10), legend=dict(orientation="h", y=-0.05),
         scene=dict(
             xaxis=dict(title="Distance along pipeline (m)",
-                       range=[0, PIPELINE_LENGTH_M], backgroundcolor="#062238"),
+                       range=[-700, PIPELINE_LENGTH_M + 700],
+                       backgroundcolor="#062238"),
             yaxis=dict(title="", range=[-600, 600], backgroundcolor="#062238"),
             zaxis=dict(title="Depth (m)", range=[-1000, -600],
                        backgroundcolor="#062238"),
@@ -588,23 +612,20 @@ def render_anomaly_section(result: dict) -> None:
     ev_in, ev_out, leak_m = (result["inlet_event"], result["outlet_event"],
                              result["leak_coordinate"])
     row = st.columns(4)
-    row[0].metric("Inlet transient (t_in)",
-                  fmt_seconds(ev_in["time"]) if ev_in else "—",
-                  delta=(f"step {ev_in['dp']:.2f} bar · score "
-                         f"{ev_in['score']:.1f}") if ev_in else None,
-                  delta_color="off")
-    row[1].metric("Outlet transient (t_out)",
-                  fmt_seconds(ev_out["time"]) if ev_out else "—",
-                  delta=(f"step {ev_out['dp']:.2f} bar · score "
-                         f"{ev_out['score']:.1f}") if ev_out else None,
-                  delta_color="off")
-    row[2].metric("Leak position (X)",
-                  f"{leak_m:.0f} m" if leak_m is not None else "—",
-                  delta=f"±{UNCERTAINTY_M:.0f} m" if leak_m is not None else None,
-                  delta_color="off")
-    row[3].metric("Segment", result["segment_code"] or "—",
-                  delta=segment_range(result["segment_code"])
-                  if result["segment_code"] else None, delta_color="off")
+    _metric(row[0], "Inlet transient (t_in)",
+            fmt_seconds(ev_in["time"]) if ev_in else "—",
+            delta=(f"step {ev_in['dp']:.2f} bar · score "
+                   f"{ev_in['score']:.1f}") if ev_in else None)
+    _metric(row[1], "Outlet transient (t_out)",
+            fmt_seconds(ev_out["time"]) if ev_out else "—",
+            delta=(f"step {ev_out['dp']:.2f} bar · score "
+                   f"{ev_out['score']:.1f}") if ev_out else None)
+    _metric(row[2], "Leak position (X)",
+            f"{leak_m:.0f} m" if leak_m is not None else "—",
+            delta=f"±{UNCERTAINTY_M:.0f} m" if leak_m is not None else None)
+    _metric(row[3], "Segment", result["segment_code"] or "—",
+            delta=segment_range(result["segment_code"])
+            if result["segment_code"] else None)
     row = st.columns(4)
     row[0].metric("Δt = t_out − t_in", fmt_seconds(result["delta_t"], signed=True))
     row[1].metric("Confidence", fmt_confidence(result))
@@ -646,9 +667,9 @@ def render_anomaly_section(result: dict) -> None:
 
     row = st.columns(3)
     row[0].metric("Alarm", "ACTIVE" if result["alarm"] else "—")
-    row[1].metric("Virtual isolation",
-                  "COMPLETE" if result["isolation_complete"] else "Not initiated",
-                  delta=result["isolated_segment"], delta_color="off")
+    _metric(row[1], "Virtual isolation",
+            "COMPLETE" if result["isolation_complete"] else "Not initiated",
+            delta=result["isolated_segment"])
     row[2].metric("Affected segment",
                   f"{result['segment_code']} ({result['segment']})"
                   if result["segment_code"] else "—")
@@ -692,7 +713,7 @@ def run_validation() -> pd.DataFrame:
 def render_validation() -> None:
     st.subheader("Validation — All Bundled Scenarios")
     st.caption("Runs the full detection/localization backend over every "
-               "bundled scenario (including outlet-first and no-leak cases).")
+               "bundled scenario.")
     if st.button("Run validation on all bundled scenarios"):
         st.session_state.validation = run_validation()
     if st.session_state.validation is not None:

@@ -88,3 +88,25 @@ end (ISOLATED, 2900 m S2, exact final pressures 60.068/55.115 bar),
 RESET clears report, BLIND_07 end state NORMAL with no-leak report,
 multi-sheet XLSX upload (7 usable sheets, BLIND_05 → 6800 m S4);
 headless server health check `ok`, HTTP 200, no tracebacks in log.
+
+## v2 fix — 2026-12-26 (on top of c183ae0)
+
+- **3D scene blank on the live app**: the Three.js CDN URL used in v1
+  (`.../three.js/r149/three.min.js`) returns 404. Three.js **r149 is
+  now bundled locally** at `assets/three.min.js` (MIT license header
+  preserved) and inlined into the scene HTML by `twin3d.py` — no CDN
+  or internet access needed for the 3D twin. Fallback message + Plotly
+  fallback kept for WebGL-off / missing-asset cases. Twin HTML cache
+  capped at 12 buckets (each cached scene now carries the inlined
+  library, ~0.6 MB).
+- **Stray "None" pill** removed: metrics whose delta is `None`
+  (transient/segment/isolation before detection) no longer pass a
+  delta argument to `st.metric`.
+- **Neutral scenario labels**: selector, dataset caption and incident
+  report now say "Test dataset" / "BLIND_0X — blind scenario" instead
+  of revealing outlet-first / no-leak answers. Validation table still
+  shows full results. Internal filenames unchanged.
+- **Plotly fallback**: INLET/OUTLET labels offset inward, x-range
+  padded (−700…10,700 m), margins added — INLET no longer clipped.
+- **KPI pressure delta**: shown as words ("5.680 bar below baseline")
+  instead of a signed delta with a misleading arrow.

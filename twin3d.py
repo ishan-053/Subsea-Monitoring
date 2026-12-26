@@ -5,13 +5,29 @@ The scene is self-contained HTML.  It receives the current replay state
 locally, so Streamlit does not need to rebuild it on every replay tick:
 app.py only re-renders it when the displayed state bucket changes.
 
-If the Three.js CDN is blocked, a visible fallback message is shown and
-app.py also offers a Plotly fallback chart.
+Three.js r149 is bundled locally in assets/three.min.js (MIT licensed,
+header preserved in that file) and inlined into the HTML, so the scene
+works offline / with CDNs blocked. If it still cannot start (e.g. no
+WebGL), a visible fallback message is shown and app.py also offers a
+Plotly fallback chart.
 """
 
 from __future__ import annotations
 
 import json
+from functools import lru_cache
+from pathlib import Path
+
+_THREE_JS_PATH = Path(__file__).resolve().parent / "assets" / "three.min.js"
+
+
+@lru_cache(maxsize=1)
+def _three_js_source() -> str:
+    """Bundled Three.js r149 source, read once and inlined (no CDN)."""
+    try:
+        return _THREE_JS_PATH.read_text(encoding="utf-8")
+    except OSError:
+        return ""  # fallback message below explains; Plotly chart remains
 
 
 def twin_html(state: dict, height: int = 520) -> str:
@@ -35,7 +51,7 @@ def twin_html(state: dict, height: int = 520) -> str:
     drag to orbit &middot; scroll to zoom</div>
   <div id="twin-fallback" style="display:none;position:absolute;inset:0;color:#dff4ff;
     align-items:center;justify-content:center;text-align:center;padding:24px;">
-    3D scene could not load (Three.js CDN blocked).<br>
+    3D scene could not load (bundled Three.js unavailable or WebGL off).<br>
     Use the Plotly fallback chart below.</div>
   <style>
     .twin-btn{{background:rgba(8,47,73,.85);color:#dff4ff;border:1px solid #1e6f9e;
@@ -43,7 +59,9 @@ def twin_html(state: dict, height: int = 520) -> str:
     .twin-btn:hover{{background:rgba(14,80,120,.95);}}
   </style>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r149/three.min.js"></script>
+<script>
+{_three_js_source()}
+</script>
 <script>
 (function() {{
   const S = {payload};

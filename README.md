@@ -31,8 +31,8 @@ channels, so inlet/outlet scores are directly comparable.
 ## Features
 
 - Bundled demo scenarios (auto-loaded, no upload needed to demo):
-  verified test dataset + BLIND_01–BLIND_07, including outlet-first
-  leaks and a high-noise no-leak case
+  test dataset + BLIND_01–BLIND_07 with neutral labels that do not
+  reveal the answer
 - CSV/XLSX upload with documented schema and multi-sheet workbook
   support (sheet picker; `Read_Me`-style sheets are skipped)
 - Telemetry replay: start / pause / reset, speed control, time scrubber
@@ -40,7 +40,9 @@ channels, so inlet/outlet scores are directly comparable.
   rays, flanges/valves at segment boundaries, inlet/outlet manifolds,
   blinking sensors, flow particles, leak plume + pulsing marker,
   NPW wave animation to both ends, camera fly-to-leak, view buttons.
-  A Plotly fallback chart is included if the Three.js CDN is blocked.
+  Three.js r149 is bundled locally (`assets/three.min.js`, MIT) and
+  inlined into the scene, so the 3D twin works offline / with CDNs
+  blocked. A Plotly fallback chart is also included.
 - Pressure chart with picked `t_in` / `t_out` markers; anomaly chart
 - One-click validation across all bundled scenarios
 - Automatic incident / no-leak monitoring report with download
@@ -80,10 +82,9 @@ localized in S1/S2/S2/S3/S4/S5; BLIND_07 no leak, no alarm.
 1. Push this repo to GitHub.
 2. On https://share.streamlit.io create an app from the repo,
    main file `app.py`.
-3. `requirements.txt` and the bundled `data/` scenarios are picked up
-   automatically. Note: the 3D scene loads Three.js from a CDN, so the
-   viewer's browser needs internet access (the Plotly fallback works
-   without it).
+3. `requirements.txt`, the bundled `data/` scenarios and
+   `assets/three.min.js` are picked up automatically. The 3D scene
+   needs no CDN/internet access (Three.js is inlined).
 
 ## Project structure
 
@@ -92,6 +93,8 @@ Subsea-Monitoring/
 ├── app.py            # Streamlit UI, replay, charts, validation, reports
 ├── backend.py        # detection (step+persistence) + NPW localization
 ├── twin3d.py         # embedded Three.js 3D scene
+├── assets/
+│   └── three.min.js  # bundled Three.js r149 (MIT), inlined, no CDN
 ├── requirements.txt
 ├── CHANGES.md
 ├── data/             # bundled demo scenarios (CSV)
